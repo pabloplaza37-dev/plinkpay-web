@@ -16,7 +16,8 @@
 import { CONFIG } from './config.js';
 import { googleEdition, sectionById, sectionTerm, countryName } from './data/countries.js';
 import { FALLBACK } from './data/fallback.js';
-import { fetchTimeout, fetchJSON, stripHtml, truncate, hash, store } from './utils.js';
+import { imageFeeds } from './data/feeds.js';
+import { fetchTimeout, fetchJSON, stripHtml, truncate, hash, store, keywords, similarity } from './utils.js';
 
 /** Palabras para buscar secciones "topic" en países sin edición propia. */
 const TOPIC_TERMS = {
@@ -86,14 +87,31 @@ function pick(node, ...names) {
   return null;
 }
 
-/** Busca una imagen en un <item> RSS/Atom. */
+/** Busca la foto de un <item> RSS/Atom (la más grande disponible). */
 function findImage(node, descHtml) {
-  const media = pick(node, 'media:content', 'media:thumbnail');
-  if (media?.getAttribute('url')) return media.getAttribute('url');
-  const enc = pick(node, 'enclosure');
-  if (enc && /image/.test(enc.getAttribute('type') || 'image')) return enc.getAttribute('url') || '';
-  const m = /<img[^>]+src=["']([^"']+)/i.exec(descHtml || '');
-  return m ? m[1] : '';
+  let url = '';
+  // media:content / media:thumbnail (pueden venir varios: nos quedamos con el más ancho)
+  const medias = [...node.getElementsByTagName('media:content'), ...node.getElementsByTagName('media:thumbnail')]
+    .filter((m) => m.getAttribute('url') && !/video|audio/.test(m.getAttribute('medium') || m.getAttribute('type') || ''));
+  if (medias.length) {
+    medias.sort((a, b) => (+b.getAttribute('width') || 0) - (+a.getAttribute('width') || 0));
+    url = medias[0].getAttribute('url');
+  }
+  if (!url) {
+    const enc = pick(node, 'enclosure');
+    if (enc && /image/.test(enc.getAttribute('type') || 'image/')) url = enc.getAttribute('url') || '';
+  }
+  if (!url) {
+    const html = descHtml + (pick(node, 'content:encoded')?.textContent || '');
+    const m = /<img[^>]+src=["']([^"']+)/i.exec(html);
+    if (m) url = m[1];
+  }
+  if (!url || /pixel|tracking|feedburner|1x1/i.test(url)) return '';
+  return url
+    .replace(/&amp;/g, '&')
+    .replace(/^http:/, 'https:')
+    // BBC sirve miniaturas de 240 px: pedimos la versión grande.
+    .replace(/(ichef\.bbci\.co\.uk\/[^/]+\/(?:standard|branded_news|branded_sport)\/)\d+\//, '$1976/');
 }
 
 /** Convierte el texto de un feed en noticias normalizadas. */
@@ -176,13 +194,43 @@ export function googleFeedUrl(country, sectionId, { q = '', range = '' } = {}) {
   return `${base}/search?q=${encodeURIComponent(words.filter(Boolean).join(' '))}&${params}`;
 }
 
+/**
+ * Da a las noticias de Google sin foto la imagen real de la misma noticia
+ * publicada en el feed de un medio (si los titulares se parecen).
+ */
+function borrowImages(items) {
+  const withImg = items.filter((n) => n.image).map((n) => ({ n, k: keywords(n.title) }));
+  if (!withImg.length) return items;
+  for (const n of items) {
+    if (n.image) continue;
+    const k = keywords([n.title, ...(n.related || []).map((r) => r.title)].join(' '));
+    let best = null;
+    let bestScore = 0.28;
+    for (const c of withImg) {
+      const sc = similarity(k, c.k);
+      if (sc > bestScore) { best = c.n; bestScore = sc; }
+    }
+    if (best) n.image = best.image;
+  }
+  return items;
+}
+
 async function fetchRss(country, sectionId, opts = {}) {
   const urls = [googleFeedUrl(country, sectionId, opts)];
-  if (!opts.q) urls.push(...(CONFIG.CUSTOM_FEEDS?.[country]?.[sectionId] || []));
+  // Feeds de medios con foto (no en búsquedas: no filtran por texto).
+  if (!opts.q) {
+    const lang = googleEdition(country).hl.slice(0, 2);
+    urls.push(...imageFeeds(country, lang, sectionId), ...(CONFIG.CUSTOM_FEEDS?.[country]?.[sectionId] || []));
+  }
   const results = await Promise.allSettled(urls.map((u) => fetchFeedText(u)));
-  const items = results.flatMap((r) => (r.status === 'fulfilled' ? parseFeed(r.value, sectionId) : []));
+  // Los medios con foto solo aportan sus 15 noticias más recientes, para no tapar a Google.
+  const items = results.flatMap((r, i) => {
+    if (r.status !== 'fulfilled') return [];
+    const parsed = parseFeed(r.value, sectionId);
+    return i === 0 ? parsed : parsed.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt)).slice(0, 15);
+  });
   if (!items.length) throw new Error('Los feeds no respondieron');
-  return items;
+  return borrowImages(items);
 }
 
 /* ------------------------------------------------------------------
@@ -247,15 +295,24 @@ async function fetchNewsData(country, sectionId, { q = '' } = {}) {
 
 /** Quita duplicados (mismo titular) y ordena de más nueva a más antigua. */
 function tidy(items) {
-  const seen = new Set();
-  return items
-    .filter((n) => {
-      const key = n.title.toLowerCase().replace(/\W+/g, '').slice(0, 60);
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    })
-    .sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  const byKey = new Map();
+  for (const n of items) {
+    const key = n.title.toLowerCase().replace(/\W+/g, '').slice(0, 60);
+    const prev = byKey.get(key);
+    // Si está repetida, nos quedamos con la versión que tiene foto.
+    if (!prev || (!prev.image && n.image)) byKey.set(key, n);
+  }
+  return [...byKey.values()].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+}
+
+/**
+ * La primera noticia es la destacada gigante: elegimos la más reciente
+ * CON FOTO entre las 6 primeras y la subimos arriba.
+ */
+export function heroFirst(items) {
+  const i = items.slice(0, 6).findIndex((n) => n.image);
+  if (i > 0) items.unshift(items.splice(i, 1)[0]);
+  return items;
 }
 
 async function fetchFrom(provider, country, sectionId, opts) {
@@ -297,7 +354,7 @@ export async function getSection(country, sectionId, { force = false } = {}) {
       console.warn(`[ZASCA] ${provider} falló, probando RSS:`, e.message);
       items = await fetchRss(country, sectionId);
     }
-    items = tidy(items).slice(0, 40);
+    items = heroFirst(tidy(items).slice(0, 50));
     const entry = { t: Date.now(), items };
     memory.set(key, entry);
     store.set(key, { t: entry.t, items: items.slice(0, 30) });

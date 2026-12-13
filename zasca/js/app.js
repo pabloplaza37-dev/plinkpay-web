@@ -7,7 +7,7 @@
  */
 import { CONFIG } from './config.js';
 import { SECTIONS, sectionById, ALL_COUNTRIES, FEATURED_COUNTRIES, countryName, flagUrl } from './data/countries.js';
-import { getSection, searchNews, refreshSeconds, providerLabel } from './news.js';
+import { getSection, searchNews, refreshSeconds, providerLabel, heroFirst } from './news.js';
 import { detectCountry, renderWeather, renderFootball, renderTrending, trackRead } from './widgets.js';
 import { initChat, similarNews } from './chat.js';
 import { $, $$, esc, timeAgo, store, toast, debounce } from './utils.js';
@@ -165,7 +165,7 @@ function lazySections() {
       const id = e.target.dataset.lazySection;
       const { items } = await getSection(state.country, id);
       register(items);
-      const fresh = items.filter((n) => !state.shown.has(n.id)).slice(0, 4);
+      const fresh = heroFirst(items.filter((n) => !state.shown.has(n.id))).slice(0, 4);
       fresh.forEach((n) => state.shown.add(n.id));
       e.target.querySelector('.grid').innerHTML = fresh.map((n) => card(n)).join('') || '<p class="muted">Sin noticias en esta sección ahora mismo.</p>';
       renderTrending(pool(), trackRead);

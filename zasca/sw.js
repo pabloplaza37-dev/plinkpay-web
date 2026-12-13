@@ -4,11 +4,11 @@
  * - Las noticias NO se cachean aquí (siempre se piden frescas).
  * - Gestiona el clic en las notificaciones de última hora.
  */
-const VERSION = 'zasca-v1';
+const VERSION = 'zasca-v2';
 const SHELL = [
   './', 'index.html', 'css/styles.css',
   'js/app.js', 'js/config.js', 'js/news.js', 'js/widgets.js', 'js/chat.js', 'js/utils.js',
-  'js/data/countries.js', 'js/data/fallback.js',
+  'js/data/countries.js', 'js/data/fallback.js', 'js/data/feeds.js',
   'img/favicon.svg', 'img/world.svg', 'img/icon-192.png',
 ];
 

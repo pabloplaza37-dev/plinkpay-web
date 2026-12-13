@@ -2,11 +2,13 @@
  * Función de Netlify: proxy de feeds RSS.
  * Uso: /api/rss?url=<feed codificado>
  * Solo acepta dominios de la lista para que nadie lo use como proxy abierto.
- * Añade aquí los dominios de tus CUSTOM_FEEDS.
  */
+import { feedHosts } from '../../js/data/feeds.js';
+
 const ALLOWED_HOSTS = [
   'news.google.com',
-  // 'e00-marca.uecdn.es', 'feeds.elpais.com', ...
+  ...feedHosts(),        // todos los medios de js/data/feeds.js
+  // Añade aquí los dominios de tus CUSTOM_FEEDS de config.js:
 ];
 
 export default async (req) => {

@@ -44,7 +44,7 @@ Cambia también `https://zasca.netlify.app` por tu dominio en `index.html`, `rob
 
 **Cupos gratis de las APIs:** GNews da 100 peticiones al día. Por eso, con API, ZASCA refresca cada `API_REFRESH_SECONDS` (15 min) y guarda caché en el navegador. Con RSS no hay límite y refresca cada 45 s.
 
-**Fotos:** los RSS de Google Noticias no traen imagen. Las tarjetas muestran entonces el logo del medio sobre el color de la sección. Para tener fotos, usa GNews o NewsData, o añade feeds de medios en `CUSTOM_FEEDS`; sus dominios también deben ir en `netlify/functions/rss.mjs`.
+**Fotos reales:** los RSS de Google Noticias no traen imagen, así que ZASCA mezcla feeds de medios que sí la incluyen (`js/data/feeds.js`: El País, AS, Marca, 20minutos, Xataka, BBC, NYT, Clarín, Infobae, Le Monde, G1…). Cuando una noticia de Google coincide con la de un medio, toma su foto, y la destacada siempre es una noticia con foto. Sin foto disponible, se muestra el logo del medio. Puedes editar la lista de feeds; sus dominios quedan permitidos solos en el proxy de Netlify. Con GNews o NewsData todas las noticias traen foto.
 
 ## Publicar en Netlify (recomendado)
 
