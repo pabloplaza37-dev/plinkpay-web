@@ -1,0 +1,33 @@
+# Configuración de Netlify.
+# En Netlify, pon "zasca" como "Base directory" si esta carpeta está dentro de otro repositorio.
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+# /api/rss  → proxy de feeds RSS (evita los problemas de CORS)
+[[redirects]]
+  from = "/api/rss"
+  to = "/.netlify/functions/rss"
+  status = 200
+
+# /api/ai   → chatbot con tu clave guardada en el servidor
+[[redirects]]
+  from = "/api/ai"
+  to = "/.netlify/functions/ai"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, stale-while-revalidate=86400"

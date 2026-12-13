@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://zasca.netlify.app/sitemap.xml
