@@ -1,0 +1,13 @@
+node_modules/
+keystore/
+*.jks
+*.keystore
+keystore.properties
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+tools/.shots-profile/
+tools/.shots-raw/
+test-output/

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#0b0a1f">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://image.pollinations.ai; connect-src 'self' https://text.pollinations.ai https://image.pollinations.ai https://es.wikipedia.org https://news.google.com; font-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>Chat IA: Imágenes</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <noscript>Esta app necesita JavaScript.</noscript>
+
+  <!-- ============ ONBOARDING ============ -->
+  <section id="onboarding" class="screen onboarding" hidden aria-label="Bienvenida">
+    <div class="ob-top">
+      <button class="icon-btn ob-back" id="obBack" type="button" aria-label="Atrás">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="ob-dots" id="obDots" aria-hidden="true"></div>
+      <span class="ob-spacer"></span>
+    </div>
+    <div class="ob-body" id="obBody"></div>
+    <div class="ob-footer">
+      <button class="btn btn-primary btn-block" id="obNext" type="button">Empezar</button>
+    </div>
+  </section>
+
+  <!-- ============ APP PRINCIPAL ============ -->
+  <div id="app" class="app" hidden>
+    <header class="topbar">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="Abrir menú">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+      </button>
+      <div class="topbar-title">
+        <img src="img/logo.svg" alt="" class="topbar-logo" width="28" height="28">
+        <span>Chat IA</span>
+      </div>
+      <button class="icon-btn" id="newChatTopBtn" type="button" aria-label="Nuevo chat">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
+    </header>
+
+    <div class="banner" id="offlineBanner" hidden role="status">
+      <span aria-hidden="true">📡</span> Sin conexión a internet. Revisa tu wifi o tus datos para seguir.
+    </div>
+
+    <main class="chat" id="chat" aria-live="polite">
+      <div class="empty" id="emptyState">
+        <img src="img/logo.svg" alt="" class="empty-logo" width="76" height="76">
+        <h1 class="empty-title" id="emptyTitle">¡Hola!</h1>
+        <p class="empty-sub">Pregúntame lo que quieras o pídeme que dibuje algo.</p>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+      <div class="messages" id="messages"></div>
+    </main>
+
+    <footer class="composer-wrap">
+      <div class="formats" id="formats" aria-label="Opciones">
+        <button type="button" class="format-chip search-chip" id="searchToggle" aria-pressed="false" title="Buscar en Internet" aria-label="Buscar en Internet">🌐<span class="chip-label"> Internet</span></button>
+        <span class="formats-sep" aria-hidden="true"></span>
+        <button type="button" class="format-chip" data-format="square" role="radio" aria-checked="true">
+          <span class="shape shape-square" aria-hidden="true"></span>Cuadrada
+        </button>
+        <button type="button" class="format-chip" data-format="portrait" role="radio" aria-checked="false">
+          <span class="shape shape-portrait" aria-hidden="true"></span>Vertical
+        </button>
+        <button type="button" class="format-chip" data-format="landscape" role="radio" aria-checked="false">
+          <span class="shape shape-landscape" aria-hidden="true"></span>Horizontal
+        </button>
+      </div>
+      <form class="composer" id="composer" autocomplete="off">
+        <textarea id="input" rows="1" maxlength="4000" placeholder="Escribe un mensaje…" aria-label="Mensaje" enterkeyhint="send"></textarea>
+        <button type="button" class="send-btn paint-btn" id="paintBtn" aria-label="Generar imagen con este texto" title="Generar imagen">🎨</button>
+        <button type="submit" class="send-btn" id="sendBtn" aria-label="Enviar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M12 5l7 7-7 7"/></svg>
+        </button>
+      </form>
+    </footer>
+  </div>
+
+  <!-- ============ MENÚ LATERAL ============ -->
+  <div class="scrim" id="scrim" hidden></div>
+  <aside class="drawer" id="drawer" aria-label="Menú" aria-hidden="true">
+    <div class="drawer-head">
+      <div class="avatar" id="drawerAvatar" aria-hidden="true">?</div>
+      <div>
+        <div class="drawer-name" id="drawerName">Hola</div>
+        <div class="drawer-sub">Chat IA · gratis</div>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block" id="newChatBtn" type="button">＋ Nuevo chat</button>
+    <nav class="drawer-nav">
+      <button class="nav-item" id="galleryBtn" type="button"><span aria-hidden="true">🖼️</span> Galería</button>
+      <button class="nav-item" id="settingsBtn" type="button"><span aria-hidden="true">⚙️</span> Ajustes</button>
+    </nav>
+    <div class="drawer-label">Chats anteriores</div>
+    <ul class="chat-list" id="chatList"></ul>
+  </aside>
+
+  <!-- ============ GALERÍA ============ -->
+  <section class="sheet" id="gallery" hidden aria-label="Galería">
+    <header class="sheet-head">
+      <button class="icon-btn" data-close type="button" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2>Galería</h2>
+      <span class="sheet-count" id="galleryCount"></span>
+    </header>
+    <div class="gallery-grid" id="galleryGrid"></div>
+    <div class="gallery-empty" id="galleryEmpty" hidden>
+      <div class="big-emoji" aria-hidden="true">🎨</div>
+      <p>Aún no has creado imágenes.<br>Pulsa 🎨 o pídeme “dibuja…”.</p>
+    </div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section class="sheet" id="settings" hidden aria-label="Ajustes">
+    <header class="sheet-head">
+      <button class="icon-btn" data-close type="button" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <h2>Ajustes</h2>
+      <span></span>
+    </header>
+    <div class="settings-body" id="settingsBody"></div>
+  </section>
+
+  <!-- ============ VISOR ============ -->
+  <div class="viewer" id="viewer" hidden role="dialog" aria-label="Imagen">
+    <button class="icon-btn viewer-close" id="viewerClose" type="button" aria-label="Cerrar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <img id="viewerImg" alt="">
+    <p class="viewer-prompt" id="viewerPrompt"></p>
+    <div class="viewer-actions" id="viewerActions"></div>
+  </div>
+
+  <!-- ============ DIÁLOGO ============ -->
+  <div class="modal" id="modal" hidden role="dialog" aria-modal="true">
+    <div class="modal-card" id="modalCard"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Pantalla de seguridad si algo falla al arrancar -->
+  <div class="fatal" id="fatal" hidden>
+    <img src="img/logo.svg" alt="" width="64" height="64">
+    <h2>Algo no ha ido bien</h2>
+    <p>No te preocupes, tus chats siguen guardados.</p>
+    <button class="btn btn-primary" type="button" onclick="location.reload()">Volver a abrir</button>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

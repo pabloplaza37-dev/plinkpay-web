@@ -1,0 +1,19 @@
+{
+  "name": "chat-ia",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Chat IA: Imágenes - chat con IA y generador de imágenes gratis",
+  "scripts": {
+    "sync": "cap sync android",
+    "build:aab": "cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/splash-screen": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
